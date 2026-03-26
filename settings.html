@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - Smart Warranty</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- sql.js: SQLite compiled to WebAssembly -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.11.0/sql-wasm.js"></script>
+    <link href="assets/css/styles.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Export Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#8b5cf6',
+                        accent: '#ec4899',
+                        dark: '#0f172a',
+                        darker: '#020617'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="min-h-screen font-sans">
+    <div class="flex h-screen overflow-hidden">
+
+        <!-- Sidebar -->
+        <aside
+            class="hidden md:flex w-64 flex-col bg-[#0f172a]/80 backdrop-blur-xl border-r border-slate-800/50 relative z-20">
+            <div class="p-6 flex items-center gap-3">
+                <i class="fas fa-shield-alt text-3xl text-primary"></i>
+                <span class="text-xl font-bold tracking-wide text-white">SmartWarranty</span>
+            </div>
+            <nav class="flex-1 px-4 space-y-2 mt-4">
+                <a href="dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition-all">
+                    <i class="fas fa-chart-pie"></i> Dashboard
+                </a>
+                <a href="devices.html"
+                    class="flex items-center gap-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition-all">
+                    <i class="fas fa-laptop"></i> My Devices
+                </a>
+                <a href="add-device.html"
+                    class="flex items-center gap-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition-all">
+                    <i class="fas fa-plus-circle"></i> Add Device
+                </a>
+                <a href="settings.html"
+                    class="flex items-center gap-3 px-4 py-3 bg-primary/10 text-primary rounded-xl border border-primary/20 transition-all">
+                    <i class="fas fa-cog"></i> Settings
+                </a>
+            </nav>
+            <div class="p-4 border-t border-slate-800/50">
+                <button onclick="App.logout()"
+                    class="flex items-center gap-3 w-full px-4 py-2 text-red-400 hover:bg-red-400/10 rounded-lg transition-all">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto p-4 md:p-8">
+            <!-- Top Header -->
+            <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10 fade-in-up">
+                <div>
+                    <h2 class="text-3xl font-bold text-white mb-2">Settings & Preferences</h2>
+                    <p class="text-slate-400 text-sm">Manage your profile, alerts, and data.</p>
+                </div>
+                <!-- Profile Identity Bar -->
+                <div
+                    class="flex items-center gap-4 bg-slate-900/50 p-3 pr-6 rounded-2xl border border-slate-800/50 shadow-lg shadow-black/20 backdrop-blur-xl group hover:border-primary/30 transition-all">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-xl font-bold text-white shadow-lg group-hover:scale-105 transition-transform"
+                        data-user-initials>?</div>
+                    <div>
+                        <p class="text-sm font-bold text-white leading-none mb-1.5" data-user-name>User Name</p>
+                        <p class="text-xs text-slate-500 leading-none" data-user-email>user@example.com</p>
+                    </div>
+                </div>
+            </header>
+
+            <div class="max-w-4xl space-y-10">
+                <!-- Profile & Security -->
+                <div class="glass-card p-8 rounded-2xl animate-fade-in-up">
+                    <h3 class="text-xl font-bold mb-6 flex items-center gap-2 text-white"><i
+                            class="fas fa-user-circle text-primary"></i> Account Profile</h3>
+                    <div class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-2">Display Name</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="editName"
+                                        class="flex-1 bg-slate-800/50 border border-slate-700/50 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-primary transition-all placeholder-slate-600">
+                                    <button onclick="saveName()"
+                                        class="px-5 py-3 bg-primary/10 text-primary border border-primary/20 rounded-xl hover:bg-primary hover:text-white transition-all text-sm font-bold shadow-sm">
+                                        Update
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-2">Email Address</label>
+                                <input type="email" id="editEmail" disabled
+                                    class="w-full bg-slate-800/30 border border-slate-800/50 rounded-xl px-4 py-3 text-sm text-slate-500 cursor-not-allowed">
+                                <p class="text-[10px] text-slate-600 mt-1"><i class="fas fa-lock mr-1"></i>Email cannot
+                                    be changed for security.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications -->
+                <div class="glass-card p-8 rounded-2xl">
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2 text-white"><i
+                            class="fas fa-bell text-secondary"></i> Notifications</h3>
+                    <div class="space-y-4">
+                        <div
+                            class="flex items-center justify-between p-4 bg-slate-800/50 border border-slate-700/50 rounded-lg">
+                            <div>
+                                <h4 class="font-medium text-slate-200">Email Notifications</h4>
+                                <p class="text-xs text-slate-500">Receive warranty alerts via email</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="emailNotif" class="sr-only peer" checked>
+                                <div
+                                    class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-700 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary">
+                                </div>
+                            </label>
+                        </div>
+
+                        <div
+                            class="flex items-center justify-between p-4 bg-slate-800/50 border border-slate-700/50 rounded-lg">
+                            <div>
+                                <h4 class="font-medium text-slate-200">Reminder Threshold</h4>
+                                <p class="text-xs text-slate-500">Days before expiration to notify</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="reminderDays" min="1" max="90" value="30"
+                                    class="w-16 text-center bg-slate-900/50 border border-slate-700/50 rounded-lg p-1 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary transition-all">
+                                <span class="text-sm text-slate-500">Days</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Management -->
+                <div class="glass-card p-8 rounded-2xl">
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2 text-white"><i
+                            class="fas fa-database text-green-400"></i> Data Management</h3>
+                    <div class="flex flex-col md:flex-row gap-4 items-center">
+                        <div class="flex-1 w-full md:w-auto">
+                            <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1 px-1">Export
+                                Format</label>
+                            <div class="flex gap-2">
+                                <select id="exportFormat"
+                                    class="flex-1 bg-slate-800 border border-slate-700/50 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-primary transition-all appearance-none cursor-pointer">
+                                    <option value="pdf">PDF Document (.pdf)</option>
+                                    <option value="xlsx">Excel Spreadsheet (.xlsx)</option>
+                                    <option value="word">Word Document (.docx)</option>
+                                    <option value="json">Raw Data (.json)</option>
+                                </select>
+                                <button onclick="App.exportData(document.getElementById('exportFormat').value)"
+                                    class="flex items-center gap-2 px-6 py-3 bg-primary hover:bg-blue-600 rounded-xl transition-all text-sm font-bold text-white shadow-lg shadow-primary/20">
+                                    <i class="fas fa-download"></i> Export
+                                </button>
+                            </div>
+                        </div>
+                        <div class="hidden md:block w-px h-12 bg-slate-800 self-end mb-1"></div>
+                        <button onclick="clearAllData()"
+                            class="w-full md:w-auto px-6 py-3 bg-red-400/10 text-red-400 hover:bg-red-400/20 rounded-xl transition-colors text-sm font-bold border border-red-400/20 self-end">
+                            <i class="fas fa-trash-alt mr-1"></i> Clear All Data
+                        </button>
+                    </div>
+                    <p class="mt-4 text-xs text-slate-500">
+                        Export your data to backup your warranty records. Clearing data will remove all locally stored
+                        devices and settings.
+                    </p>
+                </div>
+
+                <div class="glass-card p-8 rounded-2xl">
+                    <h3 class="text-xl font-bold mb-4 text-white">About</h3>
+                    <p class="text-slate-400 text-sm">Smart Warranty Checker </p>
+                    <p class="text-slate-500 text-xs mt-1 font-medium">Built By Hovidu Hesara.</p>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/js/db.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+        SmartDB.init().then(() => {
+            App.init();
+
+            const emailToggle = document.getElementById('emailNotif');
+            const dayInput = document.getElementById('reminderDays');
+
+            emailToggle.checked = App.settings.emailNotifications;
+            dayInput.value = App.settings.reminderDays;
+            if (App.currentUser) {
+                document.getElementById('editName').value = App.currentUser.name;
+                document.getElementById('editEmail').value = App.currentUser.email;
+            }
+
+            // Auto-save on toggle change
+            emailToggle.addEventListener('change', async () => {
+                await App.saveSettings({
+                    emailNotifications: emailToggle.checked,
+                    reminderDays: parseInt(dayInput.value)
+                });
+            });
+            dayInput.addEventListener('change', async () => {
+                const val = parseInt(dayInput.value);
+                if (val < 1 || val > 365) {
+                    App.showToast('Reminder days must be between 1 and 365.', 'error');
+                    dayInput.value = App.settings.reminderDays;
+                    return;
+                }
+                await App.saveSettings({
+                    emailNotifications: emailToggle.checked,
+                    reminderDays: val
+                });
+            });
+
+        }).catch(err => console.error('[SmartDB] init failed:', err));
+
+        window.saveName = async () => {
+            const newName = document.getElementById('editName').value.trim();
+            if (!newName) {
+                App.showToast('Name cannot be empty.', 'error');
+                return;
+            }
+            await App.updateProfile({ name: newName });
+        };
+
+        window.clearAllData = async () => {
+            if (confirm('Clear ALL data from the database? This cannot be undone.')) {
+                await SmartDB.resetAll();
+                sessionStorage.clear();
+                window.location.href = 'index.html';
+            }
+        };
+    </script>
+</body>
+
+</html>

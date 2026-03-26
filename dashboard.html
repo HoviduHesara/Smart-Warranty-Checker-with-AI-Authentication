@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Smart Warranty</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- sql.js: SQLite compiled to WebAssembly -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.11.0/sql-wasm.js"></script>
+    <link href="assets/css/styles.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#8b5cf6',
+                        accent: '#ec4899',
+                        dark: '#0f172a',
+                        darker: '#020617'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="min-h-screen font-sans">
+
+    <div class="flex h-screen overflow-hidden">
+
+        <!-- Sidebar -->
+        <aside id="sidebar"
+            class="hidden md:flex w-64 flex-col bg-[#0f172a]/80 backdrop-blur-xl border-r border-slate-800/50 relative z-30">
+            <div class="p-6 flex items-center gap-3">
+                <i class="fas fa-shield-alt text-3xl text-primary"></i>
+                <span class="text-xl font-bold tracking-wide text-white">SmartWarranty</span>
+            </div>
+
+            <nav class="flex-1 px-4 space-y-2 mt-4">
+                <a href="dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 bg-primary/10 text-primary rounded-xl border border-primary/20 transition-all">
+                    <i class="fas fa-chart-pie"></i> Dashboard
+                </a>
+                <a href="devices.html"
+                    class="flex items-center gap-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition-all">
+                    <i class="fas fa-laptop"></i> My Devices
+                </a>
+                <a href="add-device.html"
+                    class="flex items-center gap-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition-all">
+                    <i class="fas fa-plus-circle"></i> Add Device
+                </a>
+                <a href="settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition-all">
+                    <i class="fas fa-cog"></i> Settings
+                </a>
+            </nav>
+
+            <div class="p-4 border-t border-slate-800/50">
+                <button onclick="App.logout()"
+                    class="flex items-center gap-3 w-full px-4 py-2 text-red-400 hover:bg-red-400/10 rounded-lg transition-all">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Mobile Sidebar Overlay -->
+        <div id="mobileOverlay" class="fixed inset-0 bg-black/70 z-20 hidden md:hidden" onclick="closeMobileMenu()">
+        </div>
+        <aside id="mobileSidebar"
+            class="fixed top-0 left-0 h-full w-64 flex flex-col bg-[#0f172a] border-r border-slate-800/50 z-30 transform -translate-x-full transition-transform duration-300 md:hidden">
+            <div class="p-6 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-shield-alt text-2xl text-primary"></i>
+                    <span class="font-bold tracking-wide">SmartWarranty</span>
+                </div>
+                <button onclick="closeMobileMenu()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-lg"></i>
+                </button>
+            </div>
+            <nav class="flex-1 px-4 space-y-2">
+                <a href="dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 bg-primary/10 text-primary rounded-xl border border-primary/20">
+                    <i class="fas fa-chart-pie"></i> Dashboard
+                </a>
+                <a href="devices.html"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-slate-100 rounded-xl">
+                    <i class="fas fa-laptop"></i> My Devices
+                </a>
+                <a href="add-device.html"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-slate-100 rounded-xl">
+                    <i class="fas fa-plus-circle"></i> Add Device
+                </a>
+                <a href="settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-slate-100 rounded-xl">
+                    <i class="fas fa-cog"></i> Settings
+                </a>
+            </nav>
+            <div class="p-4 border-t border-gray-200">
+                <button onclick="App.logout()"
+                    class="flex items-center gap-3 w-full px-4 py-2 text-red-400 hover:bg-red-400/10 rounded-lg">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col relative overflow-hidden">
+            <!-- Background Blob -->
+            <div
+                class="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[100px] -z-10 pointer-events-none">
+            </div>
+
+            <!-- Mobile Header -->
+            <header
+                class="md:hidden flex items-center justify-between p-4 bg-[#1e293b]/50 backdrop-blur-lg border-b border-slate-800/50">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-shield-alt text-2xl text-primary"></i>
+                    <span class="font-bold text-white">SmartWC</span>
+                </div>
+                <button id="mobileMenuBtn" onclick="openMobileMenu()" class="text-slate-400 hover:text-white p-2">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </header>
+
+            <!-- Top Bar -->
+            <header
+                class="hidden md:flex items-center justify-between p-6 border-b border-slate-800/40 backdrop-blur-md">
+                <h2
+                    class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">
+                    Dashboard Overview</h2>
+                <div class="flex items-center gap-5">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-2.5 text-slate-500"></i>
+                        <input type="text" id="dashSearchInput" placeholder="Search devices..."
+                            class="bg-slate-900/50 border border-slate-700/50 rounded-full pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-primary/50 transition-all w-64 text-slate-200 placeholder-slate-500">
+                    </div>
+                    <button id="notifBtn" class="relative p-2 text-slate-400 hover:text-white transition-colors"
+                        title="Notifications">
+                        <i class="fas fa-bell"></i>
+                        <span id="notifBadge"
+                            class="hidden absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full animate-ping"></span>
+                    </button>
+                    <div class="flex items-center gap-3 pl-4 border-l border-slate-800/50">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-xs font-bold text-white"
+                            data-user-initials>?</div>
+                        <span class="text-sm font-medium text-slate-300" data-user-name>User</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Scrollable Content -->
+            <main class="flex-1 overflow-y-auto p-4 md:p-8 space-y-8 scroll-smooth">
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Total Devices -->
+                    <div class="glass-card p-6 rounded-2xl relative overflow-hidden group fade-in-up delay-100">
+                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="fas fa-layer-group text-6xl text-blue-400"></i>
+                        </div>
+                        <p class="text-slate-400 text-sm mb-1 font-medium">Total Devices</p>
+                        <h3 class="text-3xl font-black text-white mb-2" id="totalDevices">0</h3>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                            <div class="bg-blue-500 h-full transition-all duration-1000" id="totalBar" style="width:0%">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Active -->
+                    <div class="glass-card p-6 rounded-2xl relative overflow-hidden group fade-in-up delay-200">
+                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="fas fa-check-circle text-6xl text-green-400"></i>
+                        </div>
+                        <p class="text-slate-400 text-sm mb-1 font-medium">Active Warranties</p>
+                        <h3 class="text-3xl font-black text-green-400 mb-2" id="activeDevices">0</h3>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                            <div class="bg-green-500 h-full transition-all duration-1000" id="activeBar"
+                                style="width:0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Expiring Soon -->
+                    <div class="glass-card p-6 rounded-2xl relative overflow-hidden group fade-in-up delay-300">
+                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="fas fa-exclamation-triangle text-6xl text-yellow-400"></i>
+                        </div>
+                        <p class="text-slate-400 text-sm mb-1 font-medium">Expiring Soon</p>
+                        <h3 class="text-3xl font-black text-yellow-500 mb-2" id="expiringDevices">0</h3>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                            <div class="bg-yellow-500 h-full transition-all duration-1000" id="expiringBar"
+                                style="width:0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Expired -->
+                    <div class="glass-card p-6 rounded-2xl relative overflow-hidden group fade-in-up delay-400">
+                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="fas fa-times-circle text-6xl text-red-400"></i>
+                        </div>
+                        <p class="text-slate-400 text-sm mb-1 font-medium">Expired</p>
+                        <h3 class="text-3xl font-black text-red-500 mb-2" id="expiredDevices">0</h3>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                            <div class="bg-red-500 h-full transition-all duration-1000" id="expiredBar"
+                                style="width:0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Devices Table -->
+                <div class="glass-card rounded-2xl p-6 fade-in-up delay-500">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-xl font-bold text-white">Recent Devices</h3>
+                        <a href="devices.html" class="text-sm text-primary hover:text-blue-400 transition-colors">View
+                            All &rarr;</a>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="text-slate-400 text-sm border-b border-slate-800">
+                                    <th class="pb-3 font-medium">Device Name</th>
+                                    <th class="pb-3 font-medium hidden md:table-cell">Category</th>
+                                    <th class="pb-3 font-medium hidden lg:table-cell">Purchase Date</th>
+                                    <th class="pb-3 font-medium">Expiry Date</th>
+                                    <th class="pb-3 font-medium">Status</th>
+                                    <th class="pb-3 font-medium text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentDevicesList" class="text-sm text-slate-300">
+                                <tr>
+                                    <td colspan="6" class="text-center py-10 text-gray-400">
+                                        <i class="fas fa-layer-group text-3xl mb-2 block opacity-40"></i>
+                                        No devices yet. <a href="add-device.html"
+                                            class="text-primary hover:underline">Add your first device!</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Chatbot Widget -->
+    <div id="chatbot-widget" class="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+        <!-- Chat Area -->
+        <div id="chat-window"
+            class="hidden w-80 md:w-96 glass-card rounded-2xl shadow-2xl mb-4 overflow-hidden flex flex-col h-[500px] border border-primary/30 transition-all origin-bottom-right">
+            <!-- Header -->
+            <div class="bg-gradient-primary px-4 py-3 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-robot text-white"></i>
+                    <span class="font-bold text-sm text-white">AI Assistant</span>
+                    <span class="w-2 h-2 bg-green-400 rounded-full ml-1 animate-pulse"></span>
+                </div>
+                <button onclick="toggleChat()" class="text-white/80 hover:text-white"><i
+                        class="fas fa-times"></i></button>
+            </div>
+
+            <!-- Messages -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-900/50">
+                <div class="flex flex-col gap-1 items-start max-w-[85%]">
+                    <div class="glass p-3 rounded-2xl rounded-tl-none text-sm text-slate-100">
+                        Hi! I'm your Smart Warranty Assistant. Ask me anything about your devices or warranties. 😊
+                    </div>
+                    <span class="text-[10px] text-slate-500 pl-1">Just now</span>
+                </div>
+            </div>
+
+            <!-- Input -->
+            <div class="p-3 bg-slate-900 border-t border-slate-800 flex-shrink-0">
+                <form id="chat-form" class="flex gap-2">
+                    <input type="text" id="chat-input" placeholder="Ask about your warranties..."
+                        class="flex-1 bg-slate-800 border border-slate-700 text-sm rounded-lg px-3 py-2 focus:ring-1 focus:ring-primary text-slate-100 focus:outline-none placeholder-slate-500">
+                    <button type="submit"
+                        class="bg-primary hover:bg-blue-600 text-white p-2 rounded-lg transition-colors">
+                        <i class="fas fa-paper-plane text-sm"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Toggle Button -->
+        <button onclick="toggleChat()" id="chatToggleBtn"
+            class="bg-gradient-primary hover:opacity-90 text-white w-14 h-14 rounded-full shadow-lg shadow-blue-500/40 flex items-center justify-center transition-all animate-float">
+            <i class="fas fa-comment-dots text-2xl"></i>
+        </button>
+    </div>
+
+    <script src="assets/js/ai.js"></script>
+    <script src="assets/js/db.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+        SmartDB.init().then(() => {
+            App.init();
+
+            const devices = App.getDevices();
+            const total = devices.length;
+            const active = devices.filter(d => d.status === 'Active').length;
+            const expiring = devices.filter(d => d.status === 'Expiring Soon').length;
+            const expired = devices.filter(d => d.status === 'Expired').length;
+
+            // Stats with count animation
+            animateValue("totalDevices", 0, total, 1000);
+            animateValue("activeDevices", 0, active, 1000);
+            animateValue("expiringDevices", 0, expiring, 1000);
+            animateValue("expiredDevices", 0, expired, 1000);
+
+            // Dynamic progress bars (% of total)
+            if (total > 0) {
+                setTimeout(() => {
+                    document.getElementById('totalBar').style.width = '100%';
+                    document.getElementById('activeBar').style.width = Math.round(active / total * 100) + '%';
+                    document.getElementById('expiringBar').style.width = Math.round(expiring / total * 100) + '%';
+                    document.getElementById('expiredBar').style.width = Math.round(expired / total * 100) + '%';
+                }, 300);
+            }
+
+            // Notification badge
+            if (expiring > 0) {
+                document.getElementById('notifBadge').classList.remove('hidden');
+            }
+
+            // Render table
+            renderTable(devices);
+
+            // Live search
+            document.getElementById('dashSearchInput').addEventListener('input', (e) => {
+                const term = e.target.value.toLowerCase();
+                const filtered = devices.filter(d =>
+                    d.name.toLowerCase().includes(term) ||
+                    (d.category && d.category.toLowerCase().includes(term)) ||
+                    (d.serial_number && d.serial_number.toLowerCase().includes(term))
+                );
+                renderTable(filtered);
+            });
+
+        }).catch(err => console.error('[SmartDB] init failed:', err));
+
+        function animateValue(id, start, end, duration) {
+            if (start === end) {
+                document.getElementById(id).innerHTML = end;
+                return;
+            }
+            const range = end - start;
+            let current = start;
+            const increment = end > start ? 1 : -1;
+            const stepTime = Math.abs(Math.floor(duration / range));
+            const obj = document.getElementById(id);
+            const timer = setInterval(function () {
+                current += increment;
+                obj.innerHTML = current;
+                if (current == end) {
+                    clearInterval(timer);
+                }
+            }, stepTime || 50);
+        }
+
+        function renderTable(devices) {
+            const tbody = document.getElementById('recentDevicesList');
+            if (devices.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-10 text-slate-500">
+                    <i class="fas fa-search text-2xl mb-2 block opacity-40"></i>No matching devices found.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = devices.slice(0, 5).map((device, idx) => `
+                <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors fade-in-up" 
+                    style="animation-delay: ${600 + (idx * 100)}ms">
+                    <td class="py-4 font-medium">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center flex-shrink-0">
+                                <i class="fas ${getIconForCategory(device.category)} text-blue-400 text-sm"></i>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-slate-100 font-semibold">${escHtml(device.name)}</span>
+                                <span class="text-xs text-slate-500">${escHtml(device.brand || device.category || '')}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-4 text-slate-400 hidden md:table-cell">${escHtml(device.category || '—')}</td>
+                    <td class="py-4 text-slate-500 text-xs hidden lg:table-cell">${device.purchase_date ? new Date(device.purchase_date).toLocaleDateString() : '—'}</td>
+                    <td class="py-4 text-slate-300 text-xs font-medium">${new Date(device.expiry_date).toLocaleDateString()}</td>
+                    <td class="py-4">
+                        <span class="status-indicator px-2 py-1 rounded-full text-xs font-semibold ${getStatusClass(device.status)}" 
+                              data-tooltip="${device.status === 'Active' ? 'Safe' : device.status === 'Expired' ? 'Urgent' : 'Watch Out'}">
+                              ${device.status}
+                        </span>
+                    </td>
+                    <td class="py-4 text-right">
+                        <a href="devices.html" class="text-primary hover:text-blue-600 p-1 mr-2" title="View in Devices"><i class="fas fa-eye text-sm"></i></a>
+                        <button onclick="deleteAndReload(${device.id})" class="text-red-400 hover:text-red-600 p-1" title="Delete"><i class="fas fa-trash text-sm"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function deleteAndReload(id) {
+            if (!confirm('Remove this device?')) return;
+            await App.deleteDevice(id);
+            window.location.reload();
+        }
+
+        // ── Mobile Menu ────────────────────────────────────────────
+        function openMobileMenu() {
+            document.getElementById('mobileSidebar').classList.remove('-translate-x-full');
+            document.getElementById('mobileOverlay').classList.remove('hidden');
+        }
+        function closeMobileMenu() {
+            document.getElementById('mobileSidebar').classList.add('-translate-x-full');
+            document.getElementById('mobileOverlay').classList.add('hidden');
+        }
+
+        // ── Chatbot ────────────────────────────────────────────────
+        const chatWindow = document.getElementById('chat-window');
+        const chatMsgs = document.getElementById('chat-messages');
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        let chatOpen = false;
+
+        const chatHistory = JSON.parse(sessionStorage.getItem('swc_chat_history') || '[]');
+        if (chatHistory.length > 0) {
+            chatMsgs.innerHTML = '';
+            chatHistory.forEach(msg => addMessage(msg.text, msg.sender, false));
+        }
+
+        window.toggleChat = () => {
+            chatOpen = !chatOpen;
+            if (chatOpen) {
+                chatWindow.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    chatWindow.style.opacity = '1';
+                    chatWindow.style.transform = 'scale(1)';
+                    chatInput.focus();
+                    chatMsgs.scrollTop = chatMsgs.scrollHeight;
+                });
+            } else {
+                chatWindow.style.opacity = '0';
+                chatWindow.style.transform = 'scale(0.92)';
+                setTimeout(() => chatWindow.classList.add('hidden'), 200);
+            }
+        };
+        chatWindow.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+        chatWindow.style.opacity = '0';
+        chatWindow.style.transform = 'scale(0.92)';
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = chatInput.value.trim();
+            if (!text) return;
+            addMessage(text, 'user', true);
+            chatInput.value = '';
+            showTyping();
+            setTimeout(() => {
+                removeTyping();
+                const response = SmartAI.getChatResponse(text);
+                addMessage(response, 'ai', true);
+            }, 900);
+        });
+
+        function addMessage(text, sender, save = true) {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex flex-col gap-1 ${sender === 'user' ? 'items-end ml-auto' : 'items-start'} max-w-[85%]`;
+            const bubble = document.createElement('div');
+            bubble.className = `p-3 rounded-2xl text-sm ${sender === 'user'
+                ? 'bg-primary text-white rounded-tr-none'
+                : 'glass text-slate-100 rounded-tl-none'}`;
+            bubble.textContent = text;
+            const ts = document.createElement('span');
+            ts.className = 'text-[10px] text-gray-400 px-1';
+            ts.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            wrapper.appendChild(bubble);
+            wrapper.appendChild(ts);
+            chatMsgs.appendChild(wrapper);
+            chatMsgs.scrollTop = chatMsgs.scrollHeight;
+            if (save) {
+                const history = JSON.parse(sessionStorage.getItem('swc_chat_history') || '[]');
+                history.push({ text, sender });
+                sessionStorage.setItem('swc_chat_history', JSON.stringify(history));
+            }
+        }
+
+        function showTyping() {
+            const div = document.createElement('div');
+            div.id = 'typing-indicator';
+            div.className = 'flex items-center gap-1 p-3 glass rounded-2xl rounded-tl-none w-16 mb-2';
+            div.innerHTML = `
+                <div class="w-2 h-2 bg-slate-400 rounded-full animate-bounce"></div>
+                <div class="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style="animation-delay:0.2s"></div>
+                <div class="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style="animation-delay:0.4s"></div>
+            `;
+            chatMsgs.appendChild(div);
+            chatMsgs.scrollTop = chatMsgs.scrollHeight;
+        }
+
+        function removeTyping() {
+            const el = document.getElementById('typing-indicator');
+            if (el) el.remove();
+        }
+
+        function getStatusClass(status) {
+            if (status === 'Active') return 'bg-green-100 text-green-700 border border-green-200';
+            if (status === 'Expiring Soon') return 'bg-yellow-100 text-yellow-700 border border-yellow-200';
+            return 'bg-red-100 text-red-700 border border-red-200';
+        }
+
+        function getIconForCategory(cat) {
+            const map = {
+                'Smartphone': 'fa-mobile-alt',
+                'Laptop': 'fa-laptop',
+                'Tablet': 'fa-tablet-alt',
+                'Accessories': 'fa-headphones',
+                'Home Appliance': 'fa-blender',
+                'Other': 'fa-box'
+            };
+            return map[cat] || 'fa-box';
+        }
+
+        function escHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+    </script>
+</body>
+
+</html>
